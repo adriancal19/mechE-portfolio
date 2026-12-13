@@ -1,7 +1,7 @@
 // Project page: renders any project from projects/<slug>/project.json.
 // URL: project.html?p=<slug>
 import {
-  loadSite, loadProject, loadAllProjects, renderChrome, cardHTML,
+  loadSite, loadManifest, loadProject, loadAllProjects, renderChrome, cardHTML,
   formatDates, esc, inline, richText, showError, host,
 } from './common.js';
 import { buildOnePager, fitOnePager } from './onepager.js';
@@ -11,7 +11,9 @@ const slug = new URLSearchParams(location.search).get('p');
 
 const SECTIONS = [
   ['problem', 'Problem'],
+  ['solution', 'Solution'],
   ['approach', 'Approach'],
+  ['design', 'Design Details'],
   ['results', 'Results'],
   ['learned', 'What I Learned'],
   ['iterations', 'Iterations'],
@@ -36,7 +38,9 @@ async function init() {
 
   let p;
   try {
-    p = await loadProject(slug);
+    // projects.json says whether it's featured or a mini project
+    const meta = (await loadManifest().catch(() => [])).find((m) => m.slug === slug) || {};
+    p = await loadProject(slug, meta);
   } catch (err) {
     const notFound = /HTTP 404/.test(err.message);
     showError(main, notFound ? 'Project not found' : 'This project could not be loaded',
@@ -51,7 +55,7 @@ async function init() {
   main.innerHTML = `
     <div class="wrap">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <ol><li><a href="index.html">Projects</a></li>${p.category ? `<li><a href="index.html?skill=${encodeURIComponent(p.category)}">${esc(p.category)}</a></li>` : ''}<li aria-current="page">${esc(p.title)}</li></ol>
+        <ol><li><a href="index.html">Projects</a></li>${p.mini ? '<li><a href="index.html#mini-projects">Mini Projects</a></li>' : p.category ? `<li><a href="index.html?skill=${encodeURIComponent(p.category)}">${esc(p.category)}</a></li>` : ''}<li aria-current="page">${esc(p.title)}</li></ol>
       </nav>
 
       <div class="product">
@@ -180,7 +184,7 @@ function infoHTML(p) {
   return `
     ${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}
     <h1>${esc(p.title)}</h1>
-    <p class="product-dates">${esc(formatDates(p))}${p.category ? ` · ${esc(p.category)}` : ''}</p>
+    <p class="product-dates">${esc([formatDates(p), p.category, p.mini && 'Mini project'].filter(Boolean).join(' · '))}</p>
     ${p.tags.length ? `<ul class="tag-list" aria-label="Skills and tools">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     ${p.summary ? `<p class="product-summary">${inline(p.summary)}</p>` : ''}
     <p class="details-jump"><a class="text-link" href="#details">Read the full project <span aria-hidden="true">↓</span></a></p>
@@ -317,11 +321,11 @@ function videosHTML(p) {
       const frame = id
         ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(title)}" loading="lazy"
             allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
-        : `<video controls preload="none" playsinline ${v.poster ? `poster="${esc(v.poster)}"` : ''}>
+        : `<video ${v.controls ? 'controls preload="none"' : 'autoplay muted loop preload="auto"'} playsinline ${v.poster ? `poster="${esc(v.poster)}"` : ''}>
             <source src="${esc(v.src)}" type="video/mp4">
             <a href="${esc(v.src)}">Download the video</a>
           </video>`;
-      return `<figure class="video"><div class="video-frame">${frame}</div>${v.caption ? `<figcaption>${esc(v.caption)}</figcaption>` : ''}</figure>`;
+      return `<figure class="video"><div class="video-frame${id || v.controls ? '' : ' is-clip'}">${frame}</div>${v.caption ? `<figcaption>${esc(v.caption)}</figcaption>` : ''}</figure>`;
     }).join('')}
   </div>`;
 }
@@ -351,6 +355,7 @@ async function renderRelated(p) {
       score: (o.category === p.category ? 3 : 0)
         + o.skills.filter((s) => p.skills.includes(s)).length
         + o.tags.filter((t) => p.tags.includes(t)).length
+        + (o.mini === p.mini ? 2 : 0)
         + (o.featured ? 0.5 : 0),
     }))
     .sort((a, b) => b.score - a.score || a.o.order - b.o.order)

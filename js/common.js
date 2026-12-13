@@ -73,7 +73,8 @@ const KEY_MAP = {
 const SECTION_MAP = {
   summary: 'summary', specs: 'specs', specifications: 'specs',
   gallery: 'gallery', photos: 'gallery', images: 'gallery',
-  problem: 'problem', approach: 'approach', results: 'results',
+  problem: 'problem', theproblem: 'problem', approach: 'approach', results: 'results', result: 'results',
+  solution: 'solution', thesolution: 'solution', designdetails: 'design', design: 'design',
   whatilearned: 'learned', learned: 'learned', lessonslearned: 'learned', iterations: 'iterations',
   beforeafter: 'compare', compare: 'compare', video: 'videos', videos: 'videos',
   downloads: 'downloads', files: 'downloads', links: 'links',
@@ -142,8 +143,10 @@ export function parseProjectMd(text) {
           ({ before, after, beforeLabel, afterLabel, caption }));
         break;
       case 'videos':
-        raw.videos = rows().map(([url = '', caption = '', poster = '']) =>
-          (/youtu\.?be/i.test(url) ? { youtube: url, caption } : { src: url, caption, poster }));
+        // Local clips play as silent, looping, autoplaying videos unless the 4th part says "controls".
+        raw.videos = rows().map(([url = '', caption = '', poster = '', mode = '']) =>
+          (/youtu\.?be/i.test(url) ? { youtube: url, caption }
+            : { src: url, caption, poster, controls: /^controls?$/i.test(mode) }));
         break;
       case 'downloads': raw.downloads = rows().map(([label = '', file = '', size = '']) => ({ label, file, size })); break;
       case 'links': raw.links = rows().map(([label = '', url = '']) => ({ label, url })); break;
@@ -182,6 +185,7 @@ function normalizeProject(raw, slug, base, meta) {
     slug,
     base,
     featured: Boolean(meta.featured ?? raw.featured),
+    mini: Boolean(meta.mini ?? raw.mini),
     order: meta.order ?? 0,
     title: raw.title || slug,
     org: raw.org || '',

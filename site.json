@@ -11,6 +11,7 @@
   "resume": "assets/Adrian_Calderon_Resume.pdf",
   "siteUrl": "https://adrian-calderon.com/",
   "intro": "Mechanical engineering student at Florida International University with a true passion for engineering.",
+  "miniIntro": "Small, quick design-and-print jobs, each solving one specific everyday problem.",
   "filters": [
     "CAD",
     "FEA",

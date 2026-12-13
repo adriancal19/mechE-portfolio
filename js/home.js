@@ -5,6 +5,8 @@ const grid = document.getElementById('grid');
 const filtersEl = document.getElementById('filters');
 const sortEl = document.getElementById('sort');
 const countEl = document.getElementById('count');
+const miniSection = document.getElementById('mini-projects');
+const miniGrid = document.getElementById('mini-grid');
 
 // Filter + sort live in the URL (?skill=FEA&sort=newest) so a filtered view can be shared.
 const params = new URLSearchParams(location.search);
@@ -20,6 +22,7 @@ async function init() {
     site = await loadSite();
     renderChrome(site, 'projects');
     document.getElementById('intro').textContent = site.intro || '';
+    document.getElementById('mini-intro').textContent = site.miniIntro || '';
   } catch (err) {
     grid.innerHTML = `<li class="empty-state">${esc(err.message)}</li>`;
     return;
@@ -66,7 +69,8 @@ function update() {
 }
 
 function render() {
-  let list = projects.filter((p) => state.skill === 'All' || p.skills.includes(state.skill) || p.category === state.skill);
+  const matches = projects.filter((p) => state.skill === 'All' || p.skills.includes(state.skill) || p.category === state.skill);
+  let list = matches.filter((p) => !p.mini);
 
   if (state.sort === 'newest') {
     list = [...list].sort((a, b) => dateKey(b) - dateKey(a) || a.order - b.order);
@@ -79,4 +83,9 @@ function render() {
   grid.innerHTML = list.length
     ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('')
     : '<li class="empty-state">No projects with that skill yet.</li>';
+
+  // Mini projects: their own section below the main grid, in projects.json order.
+  const minis = matches.filter((p) => p.mini).sort((a, b) => a.order - b.order);
+  miniSection.hidden = !minis.length;
+  miniGrid.innerHTML = minis.map((p) => cardHTML(p)).join('');
 }
