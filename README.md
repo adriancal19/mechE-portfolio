@@ -82,6 +82,9 @@ tools/resize-images.ps1   Makes web-sized copies of your photos
 - **Newest** sort uses each project's `end` date (`present` counts as newest).
 - To hide a project without deleting it, remove its line or add `"hidden": true`.
 - Every line except the last needs a comma after it.
+- **Mini projects:** add `"mini": true` (e.g. `{ "slug": "soap-stand", "mini": true }`) and the project shows in the
+  **Mini Projects** section below the main grid instead of in it. It still gets its own page and one-pager.
+  The section's intro line is `miniIntro` in `site.json`. To promote one to a full project, remove `"mini": true`.
 
 ---
 
@@ -159,7 +162,7 @@ model alt: 3D model of the turbine blade
 | `## Summary` | One paragraph, ≤ 300 chars | Top of the page, card details, one-pager |
 | `## Specs` | `- Label: Value` per line, up to 8 | Specs box (first 6 print) |
 | `## Gallery` | `- images/01.jpg \| Caption` per line | Photo gallery. The caption is also the alt text |
-| `## Problem` `## Approach` `## Results` `## What I Learned` `## Iterations` | Free text: paragraphs, `- ` bullets, `**bold**`, `[link](url)`, `### subheading` | Main project sections |
+| `## Problem` `## Solution` `## Approach` `## Design Details` `## Results` `## What I Learned` `## Iterations` | Free text: paragraphs, `- ` bullets, `**bold**`, `[link](url)`, `### subheading` | Main project sections |
 | `## Before / After` | `- before.jpg \| after.jpg \| Before label \| After label \| Caption` | Comparison slider |
 | `## Videos` | `- YouTube link or file.mp4 \| Caption` | Video section |
 | `## Downloads` | `- Label \| files/report.pdf \| 1.2 MB` | Files section |
@@ -268,6 +271,8 @@ model alt: 3D model of the redesigned rotor
 ### Videos
 - **YouTube** (best for anything over ~20 MB): `- https://youtu.be/VIDEO_ID | Dyno test` under `## Videos`. Unlisted videos work.
 - **Local mp4** (short clips only, ≤ 20 MB, H.264): `- videos/test.mp4 | Caption | images/poster.jpg` (poster optional).
+  Local clips play like a GIF: silent, looping, starting on their own. For a normal player with sound and
+  controls, add `| controls` at the end: `- videos/test.mp4 | Caption | | controls`.
 
 ### Downloads
 Put PDFs in the project folder (e.g. `files/`) and list them in the template:

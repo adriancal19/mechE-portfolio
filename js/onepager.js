@@ -63,7 +63,8 @@ export function buildOnePager(p, site, { pageLabel = '' } = {}) {
   const figs = pickFigures(p);
   const blocks = [
     ['Problem', printText(p, 'problem')],
-    ['Approach', printText(p, 'approach')],
+    // Mini projects have Solution instead of Approach
+    p.sections.approach || !p.sections.solution ? ['Approach', printText(p, 'approach')] : ['Solution', printText(p, 'solution')],
     ['Results', printText(p, 'results')],
   ].filter(([, t]) => t);
   const meta = [formatDates(p), p.category, p.tags.slice(0, 4).join(', ')].filter(Boolean).join('  ·  ');

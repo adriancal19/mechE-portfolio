@@ -3,6 +3,10 @@
     { "slug": "brake-rotor", "featured": true },
     { "slug": "surf-radar", "featured": false },
     { "slug": "rc-airboat", "featured": true },
-    { "slug": "robot-arm", "featured": false }
+    { "slug": "robot-arm", "featured": false },
+
+    { "slug": "clutch-housing", "mini": true },
+    { "slug": "soap-stand", "mini": true },
+    { "slug": "router-stand", "mini": true }
   ]
 }
