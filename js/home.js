@@ -80,16 +80,37 @@ function render() {
 
   countEl.textContent = `${list.length} ${list.length === 1 ? 'project' : 'projects'}`;
 
-  // Quick builds continue in the same grid, after a label tile, so they fill the
-  // last row instead of starting a separate section further down.
+  // Quick builds sit in one group in the same grid: it takes the empty slots after the
+  // main projects (or a full row of its own), with one rule across the top, and its
+  // cards are drawn smaller than the main ones. See layoutQuickBuilds().
   const minis = matches.filter((p) => p.mini).sort((a, b) => a.order - b.order);
-  const tile = minis.length ? `<li class="qb-tile" id="mini-projects">
-      <h2>Quick Builds</h2>
-      ${miniIntro ? `<p>${esc(miniIntro)}</p>` : ''}
-      <span class="qb-count">${minis.length} ${minis.length === 1 ? 'build' : 'builds'} <span aria-hidden="true">→</span></span>
+  const group = minis.length ? `<li class="qb-group" id="mini-projects" data-main="${list.length}">
+      <ul class="qb-grid">
+        <li class="qb-tile">
+          <h2>Quick Builds</h2>
+          ${miniIntro ? `<p>${esc(miniIntro)}</p>` : ''}
+          <span class="qb-count">${minis.length} ${minis.length === 1 ? 'build' : 'builds'} <span aria-hidden="true">→</span></span>
+        </li>
+        ${minis.map((p) => cardHTML(p)).join('')}
+      </ul>
     </li>` : '';
 
   grid.innerHTML = list.length || minis.length
-    ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('') + tile + minis.map((p) => cardHTML(p).replace('<li class="card">', '<li class="card qb-item">')).join('')
+    ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('') + group
     : '<li class="empty-state">No projects with that skill yet.</li>';
+  layoutQuickBuilds();
 }
+
+// Fit the Quick Builds group to the grid's current column count.
+function layoutQuickBuilds() {
+  const g = grid.querySelector('.qb-group');
+  if (!g) return;
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+  const free = cols - (Number(g.dataset.main) % cols); // empty slots on the last row
+  const span = free >= 2 ? free : cols;                   // one slot is too narrow: take the next row
+  g.style.gridColumn = `span ${span}`;
+  // One more column inside the group than it spans, so its cards come out ~3/4 size.
+  // On narrow screens (2 columns) keep them full size.
+  g.style.setProperty('--qb-cols', cols >= 3 ? span + 1 : span);
+}
+addEventListener('resize', () => requestAnimationFrame(layoutQuickBuilds));

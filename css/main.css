@@ -160,20 +160,22 @@ img.is-missing { visibility: hidden; }
 .empty-state { color: var(--muted); padding: 64px 0; text-align: center; }
 .grid > .loading, .grid > .empty-state { grid-column: 1 / -1; }
 
-/* Quick Builds: a label tile in the grid, followed by the quick-build cards */
-.qb-tile {
-  aspect-ratio: 1 / 1; display: flex; flex-direction: column; gap: 10px;
-  padding-top: 4px; scroll-margin-top: calc(var(--header-h) + 40px);
+/* Quick Builds: one group in the main grid. A single rule runs across its top
+   (in the row gap, so images stay aligned with the cards beside it); inside, a label
+   tile and the quick-build cards, drawn smaller than the main cards. */
+.qb-group { position: relative; scroll-margin-top: calc(var(--header-h) + 40px); }
+.qb-group::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; border-top: 1px solid var(--text); }
+.qb-grid {
+  display: grid; grid-template-columns: repeat(var(--qb-cols, 3), minmax(0, 1fr));
+  gap: 24px 16px; list-style: none; margin: 0; padding: 0;
 }
-/* One dark rule over the tile and every quick-build card marks them as a group.
-   It sits in the row gap, so images in the row stay aligned with the cards beside them. */
-.qb-tile, .qb-item { position: relative; }
-.qb-tile::before, .qb-item::before {
-  content: ""; position: absolute; left: 0; right: 0; top: -14px; border-top: 1px solid var(--text);
-}
-.qb-tile h2 { font-size: clamp(20px, 2.2vw, 26px); margin: 0; }
-.qb-tile p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0; max-width: 30ch; }
+.qb-tile { aspect-ratio: 1 / 1; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.qb-tile h2 { font-size: clamp(18px, 1.7vw, 22px); margin: 0; }
+.qb-tile p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; max-width: 28ch; }
 .qb-count { margin-top: auto; font-size: 13px; color: var(--muted); }
+.qb-grid .card-title { font-size: 14px; }
+.qb-grid .card-meta { font-size: 12px; }
+.qb-grid .card-badge { top: 8px; left: 8px; font-size: 10px; padding: 3px 7px; }
 
 /* ---------- Project page ---------- */
 .breadcrumb { font-size: 13px; color: var(--muted); padding: 20px 0 24px; }
