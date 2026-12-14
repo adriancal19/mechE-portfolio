@@ -92,10 +92,17 @@ function galleryHTML(p) {
   const first = imgs[0];
   return `
     <figure class="gallery-main">
-      <button type="button" class="gallery-stage" id="gallery-stage" aria-label="Enlarge image 1 of ${imgs.length}">
-        <img id="gallery-img" src="${esc(first.src)}" alt="${esc(first.alt)}" fetchpriority="high">
-        <span class="zoom-hint" aria-hidden="true">Click to enlarge</span>
-      </button>
+      <div class="gallery-view">
+        <button type="button" class="gallery-stage" id="gallery-stage" aria-label="Enlarge image 1 of ${imgs.length}">
+          <img id="gallery-img" src="${esc(first.src)}" alt="${esc(first.alt)}" fetchpriority="high">
+          <span class="zoom-hint" aria-hidden="true">Click to enlarge</span>
+        </button>
+        ${imgs.length > 1 ? `
+        <button type="button" class="icon-btn gallery-arrow prev" id="gallery-prev" aria-label="Previous image">←</button>
+        <button type="button" class="icon-btn gallery-arrow next" id="gallery-next" aria-label="Next image">→</button>
+        <button type="button" class="gallery-play" id="gallery-play" aria-label="Pause slideshow"></button>
+        <span class="gallery-count" id="gallery-count" aria-hidden="true">1 / ${imgs.length}</span>` : ''}
+      </div>
       <figcaption id="gallery-caption">${esc(stripTodo(first.caption))}</figcaption>
     </figure>
     ${imgs.length > 1 ? `<ul class="thumbs" aria-label="Choose image">
@@ -116,18 +123,89 @@ function setupGallery(p) {
   const thumbs = [...document.querySelectorAll('.thumbs button')];
   let current = 0;
 
+  const count = document.getElementById('gallery-count');
   const show = (i) => {
     current = (i + imgs.length) % imgs.length;
     const g = imgs[current];
-    mainImg.classList.remove('is-missing');
-    mainImg.src = g.src;
-    mainImg.alt = g.alt;
+    // quick crossfade
+    mainImg.classList.add('is-fading');
+    const swap = () => {
+      mainImg.classList.remove('is-missing');
+      mainImg.src = g.src;
+      mainImg.alt = g.alt;
+      mainImg.decode().catch(() => {}).finally(() => mainImg.classList.remove('is-fading'));
+    };
+    setTimeout(swap, 160);
     caption.textContent = stripTodo(g.caption);
     stage.setAttribute('aria-label', `Enlarge image ${current + 1} of ${imgs.length}`);
+    if (count) count.textContent = `${current + 1} / ${imgs.length}`;
     thumbs.forEach((t, j) => t.setAttribute('aria-current', String(j === current)));
+    // keep the active thumbnail in view (sideways only, never scrolls the page)
+    const t = thumbs[current];
+    if (t) {
+      const strip = t.closest('.thumbs');
+      const l = t.offsetLeft - strip.offsetLeft, r = l + t.offsetWidth;
+      if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollTo({ left: l - (strip.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
+      }
+    }
+    // warm up the next image so the slide after this one is instant
+    const nextImg = imgs[(current + 1) % imgs.length];
+    if (nextImg) new Image().src = nextImg.src;
   };
 
-  thumbs.forEach((t) => t.addEventListener('click', () => show(Number(t.dataset.i))));
+  thumbs.forEach((t) => t.addEventListener('click', () => { show(Number(t.dataset.i)); restart(); }));
+
+  // ----- Arrows, keys, swipe -----
+  const view = stage.closest('.gallery-view');
+  const step = (d) => { show(current + d); restart(); };
+  document.getElementById('gallery-prev')?.addEventListener('click', () => step(-1));
+  document.getElementById('gallery-next')?.addEventListener('click', () => step(1));
+  view.closest('.product-gallery').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  });
+  let sx = null;
+  view.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+  view.addEventListener('touchend', (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    sx = null;
+  });
+
+  // ----- Slideshow: moves on its own every few seconds -----
+  // Waits while you hover or focus the gallery, while it's off screen, while the image is
+  // enlarged, or while the tab is hidden. The pause button stops it; reduced-motion users
+  // start paused.
+  const DELAY = 5000;
+  const playBtn = document.getElementById('gallery-play');
+  let playing = imgs.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let hold = false, onScreen = true, timer = null;
+  const tick = () => {
+    clearTimeout(timer);
+    if (playing && !hold && onScreen && !document.hidden && !document.getElementById('lightbox').open) {
+      timer = setTimeout(() => { show(current + 1); tick(); }, DELAY);
+    }
+  };
+  function restart() { tick(); }
+  const setPlaying = (on) => {
+    playing = on;
+    if (playBtn) {
+      playBtn.classList.toggle('is-paused', !on);
+      playBtn.setAttribute('aria-label', on ? 'Pause slideshow' : 'Play slideshow');
+    }
+    tick();
+  };
+  playBtn?.addEventListener('click', () => setPlaying(!playing));
+  const gal = view.closest('.product-gallery');
+  gal.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hold = true; tick(); } });
+  gal.addEventListener('pointerleave', () => { hold = false; tick(); });
+  gal.addEventListener('focusin', () => { hold = true; tick(); });
+  gal.addEventListener('focusout', (e) => { if (!gal.contains(e.relatedTarget)) { hold = false; tick(); } });
+  document.addEventListener('visibilitychange', tick);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; tick(); }, { threshold: 0.3 }).observe(view);
+  setPlaying(playing);
 
   // ----- Lightbox -----
   const dlg = document.getElementById('lightbox');
@@ -165,7 +243,7 @@ function setupGallery(p) {
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg || e.target.classList.contains('lb-stage') || e.target.tagName === 'FIGURE') dlg.close();
   });
-  dlg.addEventListener('close', () => { show(lbIndex); stage.focus(); });
+  dlg.addEventListener('close', () => { if (lbIndex !== current) show(lbIndex); stage.focus(); tick(); });
 
   // Swipe on phones
   let x0 = null;
