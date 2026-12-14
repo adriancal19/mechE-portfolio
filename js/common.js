@@ -588,9 +588,11 @@ function autoFit(img) {
   img.removeAttribute('data-autofit'); // run once; the new src fires load again
   const frame = img.closest('.card-media');
   if (!frame) return;
-  const ratio = frame.clientHeight / frame.clientWidth || 1.25;
+  const ratio = frame.clientHeight / frame.clientWidth || 1;
+  img.classList.add('is-fitting'); // hidden until the fitted version is in, so there's no flash
   fitted(img, ratio).then((url) => {
-    if (!url) return;
+    if (!url) return img.classList.remove('is-fitting');
+    img.addEventListener('load', () => img.classList.remove('is-fitting'), { once: true });
     img.src = url;
     img.style.objectPosition = 'center';
   });
