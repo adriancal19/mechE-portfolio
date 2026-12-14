@@ -5,14 +5,13 @@ const grid = document.getElementById('grid');
 const filtersEl = document.getElementById('filters');
 const sortEl = document.getElementById('sort');
 const countEl = document.getElementById('count');
-const miniSection = document.getElementById('mini-projects');
-const miniGrid = document.getElementById('mini-grid');
 
 // Filter + sort live in the URL (?skill=FEA&sort=newest) so a filtered view can be shared.
 const params = new URLSearchParams(location.search);
 const state = { skill: params.get('skill') || 'All', sort: params.get('sort') || 'featured' };
 
 let projects = [];
+let miniIntro = '';
 
 init();
 
@@ -22,7 +21,7 @@ async function init() {
     site = await loadSite();
     renderChrome(site, 'projects');
     document.getElementById('intro').textContent = site.intro || '';
-    document.getElementById('mini-intro').textContent = site.miniIntro || '';
+    miniIntro = site.miniIntro || '';
   } catch (err) {
     grid.innerHTML = `<li class="empty-state">${esc(err.message)}</li>`;
     return;
@@ -80,12 +79,17 @@ function render() {
   }
 
   countEl.textContent = `${list.length} ${list.length === 1 ? 'project' : 'projects'}`;
-  grid.innerHTML = list.length
-    ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('')
-    : '<li class="empty-state">No projects with that skill yet.</li>';
 
-  // Mini projects: their own section below the main grid, in projects.json order.
+  // Quick builds continue in the same grid, after a label tile, so they fill the
+  // last row instead of starting a separate section further down.
   const minis = matches.filter((p) => p.mini).sort((a, b) => a.order - b.order);
-  miniSection.hidden = !minis.length;
-  miniGrid.innerHTML = minis.map((p) => cardHTML(p)).join('');
+  const tile = minis.length ? `<li class="qb-tile" id="mini-projects">
+      <h2>Quick Builds</h2>
+      ${miniIntro ? `<p>${esc(miniIntro)}</p>` : ''}
+      <span class="qb-count">${minis.length} ${minis.length === 1 ? 'build' : 'builds'} <span aria-hidden="true">→</span></span>
+    </li>` : '';
+
+  grid.innerHTML = list.length || minis.length
+    ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('') + tile + minis.map((p) => cardHTML(p)).join('')
+    : '<li class="empty-state">No projects with that skill yet.</li>';
 }

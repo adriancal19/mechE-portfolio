@@ -83,8 +83,9 @@ tools/resize-images.ps1   Makes web-sized copies of your photos
 - To hide a project without deleting it, remove its line or add `"hidden": true`.
 - Every line except the last needs a comma after it.
 - **Quick builds:** add `"mini": true` (e.g. `{ "slug": "soap-stand", "mini": true }`) and the project shows in the
-  **Quick Builds** section below the main grid instead of in it. It still gets its own page and one-pager.
-  The section's intro line is `miniIntro` in `site.json`. To promote one to a full project, remove `"mini": true`.
+  **Quick Builds** group: it comes after the main projects in the same grid, behind a "Quick Builds" label tile.
+  It still gets its own page and one-pager.
+  The label tile's intro line is `miniIntro` in `site.json`. To promote one to a full project, remove `"mini": true`.
 
 ---
 
