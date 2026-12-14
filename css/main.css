@@ -163,7 +163,13 @@ img.is-missing { visibility: hidden; }
 /* Quick Builds: a label tile in the grid, followed by the quick-build cards */
 .qb-tile {
   aspect-ratio: 1 / 1; display: flex; flex-direction: column; gap: 10px;
-  border-top: 1px solid var(--text); padding-top: 18px; scroll-margin-top: calc(var(--header-h) + 24px);
+  padding-top: 4px; scroll-margin-top: calc(var(--header-h) + 40px);
+}
+/* One dark rule over the tile and every quick-build card marks them as a group.
+   It sits in the row gap, so images in the row stay aligned with the cards beside them. */
+.qb-tile, .qb-item { position: relative; }
+.qb-tile::before, .qb-item::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -14px; border-top: 1px solid var(--text);
 }
 .qb-tile h2 { font-size: clamp(20px, 2.2vw, 26px); margin: 0; }
 .qb-tile p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0; max-width: 30ch; }

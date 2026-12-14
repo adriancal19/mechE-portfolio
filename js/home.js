@@ -90,6 +90,6 @@ function render() {
     </li>` : '';
 
   grid.innerHTML = list.length || minis.length
-    ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('') + tile + minis.map((p) => cardHTML(p)).join('')
+    ? list.map((p, i) => cardHTML(p, { eager: i < 3 })).join('') + tile + minis.map((p) => cardHTML(p).replace('<li class="card">', '<li class="card qb-item">')).join('')
     : '<li class="empty-state">No projects with that skill yet.</li>';
 }

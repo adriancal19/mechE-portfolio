@@ -452,7 +452,7 @@ export function cardHTML(p, { eager = false, showBadge = true } = {}) {
   return `<li class="card">
     <a href="project.html?p=${encodeURIComponent(p.slug)}">
       <div class="card-media">
-        ${showBadge && p.featured ? '<span class="card-badge">Featured</span>' : ''}
+        ${showBadge && (p.featured || p.mini) ? `<span class="card-badge">${p.featured ? 'Featured' : 'Quick build'}</span>` : ''}
         <img src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${fit} style="object-position:${pos}">
         ${hover}
       </div>
