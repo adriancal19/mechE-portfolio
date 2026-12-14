@@ -2,8 +2,8 @@
 title: Shower Soap Stand
 org: Personal project · Design & Print
 role:
-start:
-end:
+start: 01/2026
+end: 01/2026
 category: CAD
 skills: CAD, Manufacturing
 tags: SolidWorks, 3D printing, Tolerance testing, PLA

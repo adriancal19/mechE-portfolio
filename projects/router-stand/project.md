@@ -2,8 +2,8 @@
 title: TV-Mounted Router Stand
 org: Personal project · Design & Print
 role:
-start:
-end:
+start: 09/2026
+end: 09/2026
 category: CAD
 skills: CAD, Manufacturing
 tags: SolidWorks, 3D printing, Design for fit, Lightweighting, PLA

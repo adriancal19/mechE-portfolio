@@ -61,7 +61,7 @@ Time spent planning up front pays back many times over: block layouts and a few 
 ## Before / After
 
 ## Videos
-- https://youtube.com/shorts/vA9mnM2KNHo?feature=share | Final design on display.
+- videos/final-design.mp4 | Final design on display.
 
 ## Downloads
 

@@ -41,6 +41,8 @@ model alt:
   cover           Main photo. 1600 x 2000 px (4:5 portrait), JPG under ~300 KB
   cover alt       One sentence describing the cover photo (for screen readers)
   cover position  Which part stays visible when cropped: center, top or bottom
+  cover fit       Optional. Renders on a plain light backdrop (SolidWorks, mockups) are auto-centered
+                  with even space around them, any size or shape. Write "crop" to turn that off
   hover           Second photo shown when hovering the card. Same size as cover
   model           3D model file (.glb), e.g. model.glb. Optional. See README "3D models"
   model alt       One sentence describing the model

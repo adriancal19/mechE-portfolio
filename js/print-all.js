@@ -46,7 +46,7 @@ function buildCover(site, projects) {
     <section class="cp-contents">
       <h2>Projects</h2>
       <ol>
-        ${projects.map((p, i) => `${p.mini && !(projects[i - 1] || {}).mini ? '<li class="cp-group">Mini Projects</li>' : ''}<li>
+        ${projects.map((p, i) => `${p.mini && !(projects[i - 1] || {}).mini ? '<li class="cp-group">Quick Builds</li>' : ''}<li>
           <span class="cp-num">${String(i + 1).padStart(2, '0')}</span>
           <span><span class="cp-title">${esc(p.title)}</span><br><span class="cp-sub">${esc([formatDates(p), p.category, p.org].filter(Boolean).join(' · '))}</span></span>
           <span class="cp-page">p. ${i + 2}</span>

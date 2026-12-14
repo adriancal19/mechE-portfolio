@@ -57,7 +57,7 @@ A five-minute calculation would have saved two failed prints. When a design fail
 
 
 ## Videos
-- https://youtube.com/shorts/PWT_HEOr-lU?feature=share | V4 on its first successful run
+- videos/first-run.mp4 | V4 on its first successful run
 
 
 ## Downloads

@@ -2,8 +2,8 @@
 title: Clutch Release Button Housing
 org: Panther Motorsports · FIU Formula SAE
 role:
-start:
-end:
+start: 03/2026
+end: 03/2026
 category: CAD
 skills: CAD, Manufacturing
 tags: SolidWorks, Print-in-place mechanism, Design for serviceability, FSAE, PLA

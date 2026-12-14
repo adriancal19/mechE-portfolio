@@ -4,8 +4,8 @@
     { "slug": "surf-radar", "featured": false },
     { "slug": "rc-airboat", "featured": true },
     { "slug": "robot-arm", "featured": false },
+    { "slug": "clutch-housing", "featured": false },
 
-    { "slug": "clutch-housing", "mini": true },
     { "slug": "soap-stand", "mini": true },
     { "slug": "router-stand", "mini": true }
   ]

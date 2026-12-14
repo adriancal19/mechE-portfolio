@@ -82,8 +82,8 @@ tools/resize-images.ps1   Makes web-sized copies of your photos
 - **Newest** sort uses each project's `end` date (`present` counts as newest).
 - To hide a project without deleting it, remove its line or add `"hidden": true`.
 - Every line except the last needs a comma after it.
-- **Mini projects:** add `"mini": true` (e.g. `{ "slug": "soap-stand", "mini": true }`) and the project shows in the
-  **Mini Projects** section below the main grid instead of in it. It still gets its own page and one-pager.
+- **Quick builds:** add `"mini": true` (e.g. `{ "slug": "soap-stand", "mini": true }`) and the project shows in the
+  **Quick Builds** section below the main grid instead of in it. It still gets its own page and one-pager.
   The section's intro line is `miniIntro` in `site.json`. To promote one to a full project, remove `"mini": true`.
 
 ---
@@ -218,7 +218,11 @@ The QR code points at `siteUrl` in `site.json`. **Update `siteUrl` when you conn
 | headshot | 1200 × 1500 | 4:5 | ≤ 250 KB |
 
 - Use **JPG at quality 75–85** for photos and renders. Use PNG only for screenshots and diagrams with flat colors.
-- Keep the subject centered with some margin, since cards crop to 4:5. Use `coverPosition` to adjust.
+- **Renders don't need cropping.** A cover or hover image on a plain light backdrop (a SolidWorks render, an app mockup) is
+  detected automatically: the part is centered in the card with even space around it, and the backdrop is extended
+  to fill the card, whatever the image's size or shape. Flat white bars around a screenshot are trimmed. Add
+  `cover fit: crop` to a project to turn this off.
+- Photos are cropped to 4:5 as usual. Keep the subject centered with some margin; use `cover position` to adjust.
 - For a store-like look, shoot the cover on a plain white or gray background in soft daylight.
 - All images below the top of the page are lazy-loaded automatically.
 

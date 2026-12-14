@@ -7,10 +7,10 @@ end: 11/2026
 category: Software
 skills: Software
 tags: JavaScript,    GitHub Actions, AI-assisted development
-cover: images/home.png
-cover alt: Surf Radar home screen showing the best time to go and spots ranked by rating
-cover position: top
-hover: images/map.png
+cover: images/cover.jpg
+cover alt: Surf Radar home and map screens shown on two phones
+cover position: center
+hover: images/hover.jpg
 model:
 model alt:
 ---

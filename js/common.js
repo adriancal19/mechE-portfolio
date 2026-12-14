@@ -67,7 +67,7 @@ export async function loadProject(slug, meta = {}) {
 const KEY_MAP = {
   title: 'title', org: 'org', organization: 'org', team: 'org', role: 'role',
   start: 'start', end: 'end', category: 'category', skills: 'skills', tags: 'tags', tools: 'tags',
-  cover: 'cover', coveralt: 'coverAlt', coverposition: 'coverPosition', hover: 'hover',
+  cover: 'cover', coveralt: 'coverAlt', coverposition: 'coverPosition', coverfit: 'coverFit', hover: 'hover',
   model: 'model', modelalt: 'modelAlt', modelposter: 'modelPoster',
 };
 const SECTION_MAP = {
@@ -199,6 +199,7 @@ function normalizeProject(raw, slug, base, meta) {
     cover,
     coverAlt: raw.coverAlt || raw.title || '',
     coverPosition: raw.coverPosition || 'center',
+    coverFit: String(raw.coverFit || 'auto').trim().toLowerCase(), // auto | crop
     hover: resolve(raw.hover),
     gallery: gallery.length ? gallery : cover ? [{ src: cover, caption: '', alt: raw.coverAlt || raw.title || '' }] : [],
     specs: arr(raw.specs).filter((s) => s && !isBlank(s.label) && !isBlank(s.value)),
@@ -444,14 +445,15 @@ const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches
 export function cardHTML(p, { eager = false, showBadge = true } = {}) {
   const meta = [cardYear(p), p.category].filter(Boolean).join(' · ');
   const pos = esc(p.coverPosition);
+  const fit = p.coverFit === 'crop' ? '' : ' data-autofit';
   const hover = canHover && p.hover
-    ? `<img class="img-hover" src="${esc(p.hover)}" alt="" loading="lazy" decoding="async" style="object-position:${pos}">`
+    ? `<img class="img-hover" src="${esc(p.hover)}" alt="" loading="lazy" decoding="async"${fit} style="object-position:${pos}">`
     : '';
   return `<li class="card">
     <a href="project.html?p=${encodeURIComponent(p.slug)}">
       <div class="card-media">
         ${showBadge && p.featured ? '<span class="card-badge">Featured</span>' : ''}
-        <img src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" style="object-position:${pos}">
+        <img src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${fit} style="object-position:${pos}">
         ${hover}
       </div>
       <div class="card-info">
@@ -461,6 +463,147 @@ export function cardHTML(p, { eager = false, showBadge = true } = {}) {
     </a>
   </li>`;
 }
+
+// ---- Cover auto-fit ----
+// Studio-backdrop covers (CAD renders, mockups: light, plain corners) are re-framed so the
+// object sits centered with even space around it. Where the image runs out, the card is
+// filled by extending the image's own edge colors, so there's no visible box. Flat white
+// bars (letterboxing) are trimmed first. Photos are left as a normal crop.
+// Opt out per project with "cover fit: crop".
+const FIT = {
+  w: 0.8, h: 0.72,  // most of the card's width / height the object may fill
+  sample: 200,      // analysis resolution (px, long side)
+  out: 900,         // composed image width (px)
+  feather: 0.03,    // soft edge on the image, as a share of its size
+};
+
+const px = (d, w, x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
+const isBackdrop = (c) => Math.min(...c) > 200 && Math.max(...c) - Math.min(...c) < 28;
+const flat = (cs) => [0, 1, 2].every((k) => Math.max(...cs.map((c) => c[k])) - Math.min(...cs.map((c) => c[k])) < 8);
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+function analyze(img) {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const k = FIT.sample / Math.max(W, H);
+  const w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data; // throws if the image is cross-origin
+
+  // Trim flat bars from each side
+  const row = (y, x0, x1) => Array.from({ length: x1 - x0 }, (_, i) => px(d, w, x0 + i, y));
+  const col = (x, y0, y1) => Array.from({ length: y1 - y0 }, (_, i) => px(d, w, x, y0 + i));
+  let t = 0, b = h, l = 0, r = w;
+  while (t < h / 3 && flat(row(t, 0, w))) t++;
+  while (b > (2 * h) / 3 && flat(row(b - 1, 0, w))) b--;
+  while (l < w / 3 && flat(col(l, t, b))) l++;
+  while (r > (2 * w) / 3 && flat(col(r - 1, t, b))) r--;
+  // keep a 1px margin inside the trimmed area (resampling blurs the boundary)
+  if (t) t++; if (b < h) b--; if (l) l++; if (r < w) r--;
+
+  const corners = [[l, t], [r - 1, t], [l, b - 1], [r - 1, b - 1]].map(([x, y]) => px(d, w, x, y));
+  if (!corners.every(isBackdrop)) return null; // a photo: keep the normal crop
+
+  // Backdrop per row, from the left and right edges (follows gradients and vignettes)
+  const left = [], right = [];
+  for (let y = t; y < b; y++) { left.push(px(d, w, l, y)); right.push(px(d, w, r - 1, y)); }
+
+  let x0 = r, y0 = b, x1 = -1, y1 = -1;
+  for (let y = t; y < b; y++) {
+    for (let x = l; x < r; x++) {
+      const bg = mix(left[y - t], right[y - t], (x - l) / Math.max(1, r - l - 1));
+      const c = px(d, w, x, y);
+      if (Math.abs(c[0] - bg[0]) + Math.abs(c[1] - bg[1]) + Math.abs(c[2] - bg[2]) > 80) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return null;
+  const sx = W / w, sy = H / h; // back to full-size pixels
+  return {
+    crop: { x: l * sx, y: t * sy, w: (r - l) * sx, h: (b - t) * sy },
+    box: { x: x0 * sx, y: y0 * sy, w: (x1 - x0 + 1) * sx, h: (y1 - y0 + 1) * sy },
+    left, right,
+  };
+}
+
+function compose(img, a, ratio) {
+  const CW = FIT.out, CH = Math.round(CW * ratio);
+  const { crop, box } = a;
+  const s = Math.min((FIT.w * CW) / box.w, (FIT.h * CH) / box.h);
+  const dx = CW / 2 - (box.x + box.w / 2 - crop.x) * s;
+  const dy = CH / 2 - (box.y + box.h / 2 - crop.y) * s;
+  const dw = crop.w * s, dh = crop.h * s;
+
+  const cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  const ctx = cv.getContext('2d');
+  // Backdrop: each card row takes the matching image row's edge colors (clamped above/below)
+  const n = a.left.length;
+  for (let y = 0; y < CH; y += 2) {
+    const i = Math.min(n - 1, Math.max(0, Math.floor(((y - dy) / dh) * n)));
+    const g = ctx.createLinearGradient(Math.max(0, dx), 0, Math.min(CW, dx + dw), 0);
+    g.addColorStop(0, rgb(a.left[i]));
+    g.addColorStop(1, rgb(a.right[i]));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y, CW, 2);
+  }
+  // Image with feathered edges so any small color step disappears
+  const im = document.createElement('canvas');
+  im.width = Math.round(dw); im.height = Math.round(dh);
+  const ic = im.getContext('2d');
+  ic.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, im.width, im.height);
+  ic.globalCompositeOperation = 'destination-in';
+  const f = FIT.feather;
+  const gx = ic.createLinearGradient(0, 0, im.width, 0);
+  gx.addColorStop(0, 'transparent'); gx.addColorStop(f, '#000'); gx.addColorStop(1 - f, '#000'); gx.addColorStop(1, 'transparent');
+  ic.fillStyle = gx; ic.fillRect(0, 0, im.width, im.height);
+  const gy = ic.createLinearGradient(0, 0, 0, im.height);
+  gy.addColorStop(0, 'transparent'); gy.addColorStop(f, '#000'); gy.addColorStop(1 - f, '#000'); gy.addColorStop(1, 'transparent');
+  ic.fillStyle = gy; ic.fillRect(0, 0, im.width, im.height);
+  ctx.drawImage(im, Math.round(dx), Math.round(dy));
+  return cv;
+}
+
+const fitCache = new Map(); // src -> Promise<blob URL | null>, so re-renders are instant
+
+function fitted(img, ratio) {
+  const key = `${img.currentSrc || img.src}|${ratio.toFixed(3)}`;
+  if (!fitCache.has(key)) {
+    fitCache.set(key, new Promise((done) => {
+      let a = null;
+      try { a = analyze(img); } catch { /* cross-origin or file:// */ }
+      if (!a) return done(null);
+      compose(img, a, ratio).toBlob((blob) => done(blob && URL.createObjectURL(blob)), 'image/jpeg', 0.9);
+    }));
+  }
+  return fitCache.get(key);
+}
+
+function autoFit(img) {
+  if (!img.hasAttribute('data-autofit') || !img.complete || !img.naturalWidth) return;
+  img.removeAttribute('data-autofit'); // run once; the new src fires load again
+  const frame = img.closest('.card-media');
+  if (!frame) return;
+  const ratio = frame.clientHeight / frame.clientWidth || 1.25;
+  fitted(img, ratio).then((url) => {
+    if (!url) return;
+    img.src = url;
+    img.style.objectPosition = 'center';
+  });
+}
+
+// Images that finish loading later…
+document.addEventListener('load', (e) => {
+  if (e.target instanceof HTMLImageElement) autoFit(e.target);
+}, true);
+// …and ones that were already loaded (from cache) when their card was added
+new MutationObserver(() => {
+  document.querySelectorAll('img[data-autofit]').forEach(autoFit);
+}).observe(document.documentElement, { childList: true, subtree: true });
 
 export function showError(container, title, message) {
   container.innerHTML = `<div class="notice wrap">

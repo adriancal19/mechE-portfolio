@@ -55,7 +55,7 @@ async function init() {
   main.innerHTML = `
     <div class="wrap">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <ol><li><a href="index.html">Projects</a></li>${p.mini ? '<li><a href="index.html#mini-projects">Mini Projects</a></li>' : p.category ? `<li><a href="index.html?skill=${encodeURIComponent(p.category)}">${esc(p.category)}</a></li>` : ''}<li aria-current="page">${esc(p.title)}</li></ol>
+        <ol><li><a href="index.html">Projects</a></li>${p.mini ? '<li><a href="index.html#mini-projects">Quick Builds</a></li>' : p.category ? `<li><a href="index.html?skill=${encodeURIComponent(p.category)}">${esc(p.category)}</a></li>` : ''}<li aria-current="page">${esc(p.title)}</li></ol>
       </nav>
 
       <div class="product">
@@ -184,7 +184,7 @@ function infoHTML(p) {
   return `
     ${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}
     <h1>${esc(p.title)}</h1>
-    <p class="product-dates">${esc([formatDates(p), p.category, p.mini && 'Mini project'].filter(Boolean).join(' · '))}</p>
+    <p class="product-dates">${esc([formatDates(p), p.category, p.mini && 'Quick build'].filter(Boolean).join(' · '))}</p>
     ${p.tags.length ? `<ul class="tag-list" aria-label="Skills and tools">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     ${p.summary ? `<p class="product-summary">${inline(p.summary)}</p>` : ''}
     <p class="details-jump"><a class="text-link" href="#details">Read the full project <span aria-hidden="true">↓</span></a></p>
@@ -318,17 +318,24 @@ function videosHTML(p) {
     ${p.videos.map((v) => {
       const id = youtubeId(v);
       const title = v.caption || `${p.title} video`;
+      const clip = !id && !v.controls; // short silent loop: autoplays like a moving photo
       const frame = id
         ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(title)}" loading="lazy"
             allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
-        : `<video ${v.controls ? 'controls preload="none"' : 'autoplay muted loop preload="auto"'} playsinline ${v.poster ? `poster="${esc(v.poster)}"` : ''}>
+        : `<video ${v.controls ? 'controls preload="none"' : 'autoplay muted loop preload="auto"'} playsinline ${v.poster ? `poster="${esc(v.poster)}"` : ''} aria-label="${esc(title)}">
             <source src="${esc(v.src)}" type="video/mp4">
             <a href="${esc(v.src)}">Download the video</a>
           </video>`;
-      return `<figure class="video"><div class="video-frame${id || v.controls ? '' : ' is-clip'}">${frame}</div>${v.caption ? `<figcaption>${esc(v.caption)}</figcaption>` : ''}</figure>`;
+      return `<figure class="video${clip ? ' is-clip' : ''}"><div class="video-frame">${frame}</div>${v.caption ? `<figcaption>${esc(v.caption)}</figcaption>` : ''}</figure>`;
     }).join('')}
   </div>`;
 }
+
+// Clips share one row height: each one's width follows its own shape (wide or portrait)
+document.addEventListener('loadedmetadata', (e) => {
+  const fig = e.target.closest && e.target.closest('.video.is-clip');
+  if (fig && e.target.videoWidth) fig.style.setProperty('--ar', (e.target.videoWidth / e.target.videoHeight).toFixed(4));
+}, true);
 
 // ---------- Downloads ----------
 function downloadsHTML(p) {
