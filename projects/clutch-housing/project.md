@@ -7,10 +7,10 @@ end: 03/2026
 category: CAD
 skills: CAD, Manufacturing
 tags: SolidWorks, Print-in-place mechanism, Design for serviceability, FSAE, PLA
-cover: images/01-installed-on-car.jpg
-cover alt: Printed button housing clamped to the shifter pipe next to the clutch lever
+cover: images/02-cad-render.jpg
+cover alt: SolidWorks model of the clutch release button housing
 cover position: center
-hover: images/02-cad-render.jpg
+hover: images/01-installed-on-car.jpg
 model:
 model alt:
 ---

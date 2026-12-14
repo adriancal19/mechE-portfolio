@@ -7,10 +7,10 @@ end: 01/2026
 category: CAD
 skills: CAD, Manufacturing
 tags: SolidWorks, 3D printing, Tolerance testing, PLA
-cover: images/01-installed-in-shower.jpg
-cover alt: Printed soap tray holding a bar of soap on the shower slide bar
+cover: images/02-cad-render.jpg
+cover alt: SolidWorks model of the shower soap stand
 cover position: center
-hover: images/02-cad-render.jpg
+hover: images/01-installed-in-shower.jpg
 model:
 model alt:
 ---
